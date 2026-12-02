@@ -18,6 +18,7 @@ class Ticket(db.Model, BaseMixin, SerializerMixin):
     """
 
     __tablename__ = "plugin_tickets_tickets"
+    __table_args__ = {"extend_existing": True}
 
     title = db.Column(db.Text())
     text = db.Column(db.Text())

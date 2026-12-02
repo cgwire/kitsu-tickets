@@ -44,6 +44,7 @@ class TicketsResource(MethodView, ArgsMixin):
             data = TicketCreateSchema(**request.get_json())
         except ValidationError as e:
             return {"error": e.errors()}, 400
+        services.check_ticket_access(data.project_id)
         ticket = services.create_ticket(data.model_dump(mode="json"))
         return ticket.present(), 201
 
@@ -56,6 +57,7 @@ class TicketResource(MethodView, ArgsMixin):
         ticket = services.get_ticket(ticket_id)
         if not ticket:
             return {"error": "Ticket not found"}, 404
+        services.check_ticket_access(ticket.project_id)
         return ticket.present()
 
     @jwt_required()
@@ -64,11 +66,13 @@ class TicketResource(MethodView, ArgsMixin):
         ticket = services.get_ticket(ticket_id)
         if not ticket:
             return {"error": "Ticket not found"}, 404
+        services.check_ticket_access(ticket.project_id)
         try:
             data = TicketUpdateSchema(**request.get_json())
         except ValidationError as e:
             return {"error": e.errors()}, 400
         updated = data.model_dump(exclude_unset=True, mode="json")
+        services.check_ticket_access(updated.get("project_id"))
         ticket = services.update_ticket(ticket, updated)
         return ticket.present()
 
@@ -78,5 +82,6 @@ class TicketResource(MethodView, ArgsMixin):
         ticket = services.get_ticket(ticket_id)
         if not ticket:
             return {"error": "Ticket not found"}, 404
+        services.check_ticket_access(ticket.project_id)
         services.delete_ticket(ticket)
         return "", 204

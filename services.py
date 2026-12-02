@@ -1,10 +1,27 @@
+from sqlalchemy import or_
+
+from zou.app.services import permissions_service, user_service
+from zou.app.services.persons_service import get_current_user
+from zou.app.utils import permissions
+
 from .models import Ticket
 
-from zou.app.services.persons_service import get_current_user
+
+def check_ticket_access(project_id):
+    # A ticket without project is studio-wide: any logged user sees it.
+    if project_id:
+        permissions_service.check_project_access(project_id)
 
 
 def get_all_tickets():
-    return Ticket.get_all()
+    if permissions.has_admin_permissions():
+        return Ticket.get_all()
+    return Ticket.query.filter(
+        or_(
+            Ticket.project_id.is_(None),
+            Ticket.project_id.in_(user_service.get_project_ids()),
+        )
+    ).all()
 
 
 def get_ticket(ticket_id):
